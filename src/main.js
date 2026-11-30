@@ -9,7 +9,7 @@ import {
 const $ = (id) => document.getElementById(id);
 const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MC_RUNS = 1000;
-const CUSTOM_KEY = 'gvm.custom.v1';
+const CUSTOM_KEY = 'gvm.custom.v1'; // old app name; kept so saved stocks survive the rename
 const DEFAULT_START = '2010-08';
 const DESKTOP = matchMedia('(min-width: 1024px)');
 

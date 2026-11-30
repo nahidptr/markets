@@ -1,5 +1,5 @@
 {
-  "name": "gold-vs-markets",
+  "name": "hindsight",
   "version": "2.0.0",
   "private": true,
   "description": "Backtest buying gold, silver, Bitcoin and world stock markets since 2010, in your own currency, after inflation.",

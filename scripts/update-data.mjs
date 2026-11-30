@@ -39,7 +39,7 @@ const START = '1999-12';
 const GOLD_URL = 'https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv';
 const FRED_URL = (id) => `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`;
 const CPI_URL = 'https://raw.githubusercontent.com/datasets/cpi-us/main/data/cpiai.csv';
-const UA = 'Mozilla/5.0 (compatible; gold-vs-markets data updater)';
+const UA = 'Mozilla/5.0 (compatible; hindsight data updater)';
 
 export function monthRange(start, end) {
   let [y, m] = start.split('-').map(Number);

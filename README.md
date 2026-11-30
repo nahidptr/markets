@@ -1,4 +1,4 @@
-# Gold vs Markets
+# Hindsight
 
 **What if you had kept buying gold, silver, Bitcoin or the world's stock markets since 2000?**
 Pick your currency, how you would have bought, and what to compare. Every purchase goes into every asset on the same day and for the same amount, so the only difference is what the money bought. Every result is checked against inflation.
