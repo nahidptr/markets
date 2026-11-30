@@ -62,7 +62,7 @@ code { font-family: var(--f-mono); font-size: .9em; background: var(--soft); pad
 .badge.stale { background: var(--warn-bg); color: var(--warn-ink); }
 .icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
 .icon-btn:hover { background: var(--soft); color: var(--ink); }
-@media (max-width: 560px) { .badge .long { display: none; } .top-sum { font-size: 12.5px; } }
+@media (max-width: 560px) { .badge .long { display: none; } .top-sum { font-size: 12.5px; } .top-sum:not([hidden]) + .top-actions .badge { display: none; } }
 
 /* ---------- the question ---------- */
 .page { padding-block: clamp(8px, 1.6vw, 18px) 64px; display: flex; flex-direction: column; gap: clamp(20px, 2.6vw, 30px); }
@@ -86,6 +86,20 @@ code { font-family: var(--f-mono); font-size: .9em; background: var(--soft); pad
 @media (max-width: 820px) { .setup { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 820px) { .t-s { white-space: normal; } .t-v { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
 @media (max-width: 380px) { .t-v { font-size: 15.5px; } .tok { padding-inline: 12px 30px; } }
+/* phones: the four settings become one compact list, a row each */
+@media (max-width: 639px) {
+  .ask { gap: 8px; }
+  .ask-h { font-size: 17px; }
+  .setup { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+  .tok { grid-template-columns: 22px 64px minmax(0, 1fr); grid-template-areas: "ic l v" ". . s"; gap: 0 10px; align-items: center; min-height: 0;
+    padding: 9px 32px 9px 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .tok:first-child { border-top: 0; }
+  .tok[aria-expanded="true"] { box-shadow: none; background: var(--accent-bg); }
+  .t-l { font-size: 10.5px; }
+  .t-v { margin: 0; font-size: 15px; white-space: nowrap; display: block; }
+  .t-s { font-size: 12px; line-height: 1.35; white-space: nowrap; }
+  .t-chev, .tok[aria-expanded="true"] .t-chev { top: 50%; margin-top: -7px; right: 12px; transform: rotate(-90deg); }
+}
 .note { margin: 0; font-size: 13.5px; color: var(--warn-ink); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .note::before { content: "!"; flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--warn-bg); font: 700 11px/1 var(--f-body); transform: translateY(2px); }
 
@@ -112,7 +126,12 @@ code { font-family: var(--f-mono); font-size: .9em; background: var(--soft); pad
 .a-empty .link { font: inherit; }
 .ic-line { display: inline-block; width: 16px; height: 2px; background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); flex: none; }
 .ic-line.infl { color: var(--infl); } .ic-line.cash { color: var(--cash); }
-@media (max-width: 760px) { .answer { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .answer { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (max-width: 639px) {
+  .h-k { font-size: 14px; } .h-s { font-size: 12px; }
+  .stat { padding: 8px 0; } .stat dt { font-size: 12px; } .stat dd { font-size: 15px; margin-top: 1px; } .stat small { font-size: 11px; }
+  .hero .meta { font-size: 12.5px; margin-top: 6px; }
+}
 
 /* ---------- shared controls ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 600 14px var(--f-body); padding: 9px 14px; min-height: 40px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; }
@@ -193,6 +212,7 @@ input[type=range] { width: 100%; accent-color: var(--accent-2); height: 28px; ma
 .lg[aria-pressed="false"] { color: var(--muted); opacity: .5; text-decoration: line-through; }
 .lg-tools { font-size: 12px; color: var(--muted); margin-left: 6px; }
 .lg-tools .link { font-size: 12px; }
+@media (max-width: 639px) { .legend { gap: 0 2px; margin-top: 6px; } .lg { min-height: 26px; padding: 2px 6px; font-size: 12px; gap: 5px; } }
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: 12px/1.6 var(--f-mono); box-shadow: var(--pop-shadow); white-space: nowrap; z-index: 3; max-width: calc(100% - 8px); }
 .tip b { font-family: var(--f-body); font-size: 12.5px; }
 .tip .r { display: flex; justify-content: space-between; gap: 14px; }
@@ -231,9 +251,14 @@ input[type=range] { width: 100%; accent-color: var(--accent-2); height: 28px; ma
 .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
 .pos { color: var(--pos); } .neg { color: var(--neg); }
 @media (max-width: 640px) {
-  .row { grid-template-columns: 20px minmax(0, 1fr) 118px; grid-template-areas: "rk nm val" "rk bar real"; gap: 6px 12px; padding: 11px 4px; }
-  .row .rk { grid-area: rk; align-self: start; padding-top: 4px; }
-  .row .nm { grid-area: nm; } .row .bar { grid-area: bar; } .row .num.big { grid-area: val; } .row .num:not(.big) { grid-area: real; font-size: 12.5px; }
+  .row { grid-template-columns: 16px minmax(0, 1fr) auto auto; grid-template-areas: "rk nm val real" "rk bar bar bar"; gap: 5px 10px; padding: 8px 2px; }
+  .row .rk { grid-area: rk; font-size: 11.5px; }
+  .row .nm { grid-area: nm; gap: 8px; font-size: 14px; } .row .bar { grid-area: bar; height: 4px; }
+  .row .num.big { grid-area: val; font-size: 13.5px; } .row .num:not(.big) { grid-area: real; font-size: 12.5px; min-width: 88px; }
+  .row .num small { font-size: 10px; }
+  .nm small { display: inline; margin-left: 5px; font-size: 11px; }
+  .row .ic { width: 20px; height: 20px; }
+  .sec-h .hint { display: none; }
 }
 
 /* ---------- odds ---------- */
@@ -254,7 +279,10 @@ input[type=range] { width: 100%; accent-color: var(--accent-2); height: 28px; ma
 .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 @media (max-width: 640px) {
   .drow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n v" "b b"; gap: 4px 10px; }
-  .drow .nm { grid-area: n; } .drow .dbar { grid-area: b; } .drow .dnum { grid-area: v; }
+  .drow .nm { grid-area: n; font-size: 13.5px; } .drow .dbar { grid-area: b; } .drow .dnum { grid-area: v; font-size: 12px; }
+  .drow .flag { width: 18px; height: 18px; }
+  #dist { gap: 6px; }
+  .dbar { height: 14px; border-radius: 4px; } .dbar .rng { top: 4px; } .dbar .iqr { top: 1px; height: 12px; } .dbar .med { top: 0; height: 14px; }
   .axis { margin: 4px 0 0; }
 }
 

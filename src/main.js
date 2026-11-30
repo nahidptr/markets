@@ -473,9 +473,10 @@ function renderVerdict(R) {
 /* ---------------- ranking ---------------- */
 function renderBoard(R) {
   const n = R.buys.length, cfg = R.cfg;
-  $('runSum').textContent = !n ? '' : state.mode === 'random'
-    ? `Investor #${state.seed} · ${n} buys · ${money(R.invested)} in · click a row to hide its line`
-    : `${n} buy${n > 1 ? 's' : ''} · ${money(R.invested)} in · click a row to hide its line`;
+  const hint = '<span class="hint"> · click a row to hide its line</span>';
+  $('runSum').innerHTML = !n ? '' : state.mode === 'random'
+    ? `Investor #${state.seed} · ${n} buys · ${esc(money(R.invested))} in${hint}`
+    : `${n} buy${n > 1 ? 's' : ''} · ${esc(money(R.invested))} in${hint}`;
   if (!n) { $('board').innerHTML = ''; return; }
   const lm = (v) => Math.log(Math.max(v, 0.01));
   const mults = R.order.map((a) => R.a[a.id].fv / R.invested);

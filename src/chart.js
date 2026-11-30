@@ -24,7 +24,7 @@ export function drawChart(el, o) {
   const cw = Math.max(280, el.clientWidth || 800);
   const W = 1000, sc = W / cw;
   const narrow = cw < 640;
-  const H = Math.round(narrow ? W * 0.95 : Math.min(500, W * 0.5));
+  const H = Math.round(narrow ? W * 0.78 : Math.min(500, W * 0.5));
   const fs = 11.5 * sc, Tp = 10 * sc, B = 28 * sc;
   const lastOf = (s) => { for (let k = s.v.length - 1; k >= 0; k--) if (s.v[k] != null && Number.isFinite(s.v[k])) return s.v[k]; return null; };
   const labelled = o.series.filter((s) => (o.endLabels || []).includes(s.id) && lastOf(s) != null);
