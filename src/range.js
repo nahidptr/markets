@@ -21,10 +21,11 @@ export function fracToIdx(frac, N) {
  * @param {object} o
  *   months: string[]  'YYYY-MM'
  *   onChange: (s, e, live) => void   live=true while dragging / typing, false on release or click
+ *   label: (i) => string   optional month label (default "Aug 2010")
  */
-export function createRangePicker(el, { months, onChange }) {
+export function createRangePicker(el, { months, onChange, label }) {
   const N = months.length;
-  const lab = (i) => { const [y, m] = months[i].split('-'); return `${MN[+m - 1]} ${y}`; };
+  const lab = label || ((i) => { const [y, m] = months[i].split('-'); return `${MN[+m - 1]} ${y}`; });
   const yearOf = (i) => +months[i].slice(0, 4);
   const idxOf = (y, m) => months.indexOf(`${y}-${String(m).padStart(2, '0')}`);
   const firstYear = yearOf(1), lastYear = yearOf(N - 1);

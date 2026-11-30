@@ -48,13 +48,17 @@ const METRICS = [
 ];
 
 /* ---------------- state ---------------- */
-let DATA, M, N, ASSETS = [], state = {}, lastRun = null, mcToken = 0, picker = null, pops = null, runTimer = 0;
+let DATA, M, N, PART = 1, ASSETS = [], state = {}, lastRun = null, mcToken = 0, picker = null, pops = null, runTimer = 0;
 const hidden = new Set();
 const slotOf = new Map();
 let fmtMoney, fmtCompact;
 
 /* ---------------- helpers ---------------- */
-const lab = (i) => { const [y, m] = M[i].split('-'); return `${MN[+m - 1]} ${y}`; };
+// The last month can be provisional (DATA.partial = date of its latest close): it reads "27 Nov 2026".
+const lab = (i) => {
+  const [y, m] = M[i].split('-');
+  return i === N - 1 && DATA.partial ? `${+DATA.partial.slice(8)} ${MN[+m - 1]} ${y}` : `${MN[+m - 1]} ${y}`;
+};
 const pct = (x, d = 1) => (Number.isFinite(x) ? (x * 100).toFixed(d) + '%' : '–');
 const sPct = (x, d = 1) => (Number.isFinite(x) ? (x >= 0 ? '+' : '') + pct(x, d) : '–');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -158,6 +162,7 @@ function initControls() {
   $('cur').innerHTML = ['USD', ...Object.keys(DATA.fx)].map((c) => `<option value="${c}">${c} – ${CUR_NAMES[c] || c}</option>`).join('');
   picker = createRangePicker($('range'), {
     months: M,
+    label: lab,
     onChange: (s, e, live) => {
       state.start = M[s]; state.end = M[e];
       clearTimeout(runTimer);
@@ -288,7 +293,9 @@ function tileText() {
   const s = M.indexOf(state.start), e = M.indexOf(state.end), n = e - s + 1;
   const len = [Math.floor(n / 12) && `${Math.floor(n / 12)} y`, n % 12 && `${n % 12} m`].filter(Boolean).join(' ');
   const cur = [state.cur, state.cur === 'USD' ? 'US inflation (CPI)' : `${CUR_NAMES[state.cur] || ''} · ${state.infl}% infl.`];
-  return { how, what, when: [`${lab(s)} – ${lab(e)}`, len], cur };
+  const mon = (i) => { const [y, m] = M[i].split('-'); return `${MN[+m - 1]} ${y}`; };
+  const upTo = e === N - 1 && DATA.partial ? ` · to ${lab(e).replace(/ \d{4}$/, '')}` : '';
+  return { how, what, when: [`${mon(s)} – ${mon(e)}`, len + upTo], cur };
 }
 
 function syncControls() {
@@ -379,7 +386,7 @@ function config() {
   const cols = colors(all);
   return {
     s, e, late, left, curLate, fxN, all, sel, fx, cols,
-    sch: { s, e, mode: state.mode, p: state.p / 100, lo, hi, amt: state.amt },
+    sch: { s, e, mode: state.mode, p: state.p / 100, lo, hi, amt: state.amt, endFrac: e === N - 1 ? PART : 1 },
     cpi: cpiIndex(M, state.cur, DATA.cpiUS, state.infl),
     assets: sel.map((a) => ({ id: a.id, local: localPrices(state.div || !a.px ? a.prices : a.px, fx) })),
   };
@@ -417,7 +424,7 @@ function run() {
     return;
   }
   const buys = schedule(state.seed, cfg.sch);
-  const R = runInvestor(buys, cfg.assets, { e: cfg.e, cpi: cfg.cpi, detail: true });
+  const R = runInvestor(buys, cfg.assets, { e: cfg.e, cpi: cfg.cpi, detail: true, endFrac: cfg.sch.endFrac });
   R.cfg = cfg;
   R.order = [...cfg.sel].sort((x, y) => (R.a[y.id]?.fv ?? 0) - (R.a[x.id]?.fv ?? 0));
   lastRun = R;
@@ -458,9 +465,9 @@ function renderVerdict(R) {
       <p class="h-k">${flagImg(best)}<span>Your <b class="inv">${money(R.invested)}</b> in <b>${esc(best.name)}</b> would now be worth</span></p>
       <p class="h-v">${money(bv.fv)}</p>
       <p class="h-s">${mult(bv.fv / R.invested)} your money · ${sPct(bv.real)} a year after inflation ${early}</p>
+      <p class="meta">${beat} of ${R.order.length} beat inflation · ${cfg.e === N - 1 && DATA.partial ? 'prices of' : 'value at the end of'} ${lab(cfg.e)}${state.div ? '' : ' · dividends not counted'}</p>
     </div>
-    <dl class="stats">${stats.join('')}</dl>
-    <p class="meta">${beat} of ${R.order.length} beat inflation · end of ${lab(cfg.e)}${state.div ? '' : ' · dividends not counted'}</p>`;
+    <dl class="stats">${stats.join('')}</dl>`;
 }
 
 /* ---------------- ranking ---------------- */
@@ -555,7 +562,7 @@ function runMC(cfg) {
     for (; k < stop; k++) {
       const buys = schedule(100000 + k, cfg.sch);
       if (!buys.length) continue;
-      const R = runInvestor(buys, cfg.assets, { e: cfg.e, cpi: cfg.cpi });
+      const R = runInvestor(buys, cfg.assets, { e: cfg.e, cpi: cfg.cpi, endFrac: cfg.sch.endFrac });
       done++;
       let best = null;
       for (const a of cfg.sel) { res[a.id].push(R.a[a.id].irr); if (!best || R.a[a.id].fv > R.a[best].fv) best = a.id; }
@@ -614,6 +621,7 @@ async function boot() {
     return;
   }
   M = DATA.months; N = M.length;
+  if (DATA.partial) { const [y, m, d] = DATA.partial.split('-').map(Number); PART = d / new Date(Date.UTC(y, m, 0)).getUTCDate(); }
   buildAssets();
   state = readState();
   setMoney(state.cur);
@@ -621,7 +629,7 @@ async function boot() {
   const badge = $('dataBadge');
   badge.innerHTML = `<span class="long">Prices to </span>${lab(N - 1)}`;
   if (age > 2) { badge.classList.add('stale'); badge.title = 'The data update has not run recently.'; badge.innerHTML += ' · outdated'; }
-  $('dataInfo').innerHTML = `Data ${lab(1)} – ${lab(N - 1)}, updated ${esc(DATA.updated)}. Sources: ${(DATA.sources || []).map(esc).join('; ')}.`;
+  $('dataInfo').innerHTML = `Data ${lab(1)} – ${lab(N - 1)}, updated ${esc(DATA.updated)}.${DATA.partial ? ` ${MN[+M[N - 1].slice(5) - 1]} isn’t over yet, so its prices are from ${lab(N - 1)} and change every week until the month ends.` : ''} Sources: ${(DATA.sources || []).map(esc).join('; ')}.`;
   initControls();
   const tab = (location.hash || '').slice(1);
   setTab(['buys', 'about'].includes(tab) ? tab : 'odds');

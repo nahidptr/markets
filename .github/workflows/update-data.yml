@@ -38,7 +38,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
           git add public/data/prices.json
-          git commit -m "Update price data to $(node -p "require('./public/data/prices.json').end")"
+          git commit -m "Update price data to $(node -p "const d=require('./public/data/prices.json'); d.partial || d.end")"
           git push
       - name: Fail if data is still stale
         run: npm run check-data

@@ -52,6 +52,11 @@ export function monthRange(start, end) {
   return out;
 }
 
+/** The month `now` falls in, e.g. '2026-11'. */
+export function currentMonth(now = new Date()) {
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 export function lastCompleteMonth(now = new Date()) {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -79,7 +84,8 @@ export function parseYahooMonthly(json, lastMonth, field = 'adj') {
 }
 
 /**
- * Download one symbol. Returns { tr, px }: dividend-adjusted and plain month-end closes.
+ * Download one symbol. Returns { tr, px, asOf }: dividend-adjusted and plain month-end closes,
+ * and the time of the latest price (epoch seconds) for the running month's bar.
  * interval '1d' takes the last daily close of each month (for futures, whose monthly bars have holes).
  */
 export async function fetchYahoo(symbol, lastMonth, fetchImpl = fetch, interval = '1mo') {
@@ -91,7 +97,8 @@ export async function fetchYahoo(symbol, lastMonth, fetchImpl = fetch, interval 
       const res = await fetchImpl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      return { tr: parseYahooMonthly(json, lastMonth), px: parseYahooMonthly(json, lastMonth, 'close') };
+      const asOf = json?.chart?.result?.[0]?.meta?.regularMarketTime;
+      return { tr: parseYahooMonthly(json, lastMonth), px: parseYahooMonthly(json, lastMonth, 'close'), asOf };
     } catch (e) {
       if (attempt === 3) throw new Error(`${symbol}: ${e.message}`);
       await new Promise((r) => setTimeout(r, 1500 * attempt));
@@ -133,8 +140,25 @@ export async function fetchCpi(fetchImpl = fetch) {
   return map;
 }
 
+/** The data without its provisional last month (if it has one). */
+export function dropPartial(data) {
+  if (!data.partial) return data;
+  const n = data.months.length - 1;
+  return {
+    ...data, partial: undefined, months: data.months.slice(0, n), end: data.months[n - 1], cpiUS: data.cpiUS.slice(0, n),
+    assets: data.assets.map((a) => ({ ...a, prices: a.prices.slice(0, n), px: a.px?.slice(0, n) })),
+    fx: Object.fromEntries(Object.entries(data.fx).map(([c, v]) => [c, v.slice(0, n)])),
+  };
+}
+
+/**
+ * Bring the data up to date. Month-end closes for every finished month, plus the running month
+ * as a provisional point ("partial": the date of its latest close). The next run replaces it,
+ * and the first run after the month ends turns it into a normal month-end.
+ */
 export async function update(data, { fetchImpl = fetch, now = new Date(), log = console.error } = {}) {
-  const target = lastCompleteMonth(now);
+  data = dropPartial(data); // never reuse an old provisional point: it's re-downloaded or left out
+  const target = currentMonth(now);
   const allMonths = monthRange(START, target);
   const failures = [];
 
@@ -161,6 +185,14 @@ export async function update(data, { fetchImpl = fetch, now = new Date(), log = 
     let last = p.length - 1;
     while (last >= 0 && p[last] == null) last--;
     endIdx = Math.min(endIdx, last);
+  }
+  // The running month counts only once every asset has traded in it (its oldest latest-price is this month).
+  let partial;
+  if (allMonths[endIdx] === target) {
+    const times = data.assets.map((a) => fresh[a.id].asOf).filter(Number.isFinite);
+    const asOf = times.length === data.assets.length ? new Date(Math.min(...times) * 1000).toISOString().slice(0, 10) : null;
+    if (asOf && asOf.slice(0, 7) === target) partial = asOf;
+    else endIdx--;
   }
   const months = allMonths.slice(0, endIdx + 1);
   if (months.length < data.months.length) throw new Error(`Refusing to shrink data: new end ${months.at(-1)} is before ${data.end}`);
@@ -191,9 +223,9 @@ export async function update(data, { fetchImpl = fetch, now = new Date(), log = 
     data: {
       ...data,
       updated: now.toISOString().slice(0, 10),
-      start: months[0], end: months.at(-1), months, assets, fx, cpiUS,
+      start: months[0], end: months.at(-1), partial, months, assets, fx, cpiUS,
       sources: [
-        'Yahoo Finance (month-end prices of US-listed ETFs, Bitcoin and exchange rates)',
+        'Yahoo Finance (month-end prices of US-listed ETFs, Bitcoin and exchange rates; the running month uses the latest close)',
         'Coin Metrics (Bitcoin before Sep 2014)',
         'World Bank Pink Sheet via github.com/datasets/gold-prices (gold before Nov 2004, monthly averages)',
         'Yahoo Finance SI=F futures (silver before Apr 2006)',

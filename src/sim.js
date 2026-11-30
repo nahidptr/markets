@@ -79,8 +79,9 @@ export function cpiIndex(months, cur, cpiUS, ratePct) {
  * Generate the purchase schedule.
  * mode: 'random' | 'monthly' | 'lump'
  * Purchase in month i happens at fraction u of the way from month-end i-1 to month-end i.
+ * endFrac: how much of the last month (e) the data covers, e.g. 27/30 when its price is from the 27th.
  */
-export function schedule(seed, { s, e, mode, p = 0.6, lo = 100, hi = 2000, amt = 500 }) {
+export function schedule(seed, { s, e, mode, p = 0.6, lo = 100, hi = 2000, amt = 500, endFrac = 1 }) {
   const r = rng(seed);
   const buys = [];
   for (let i = s; i <= e; i++) {
@@ -92,7 +93,8 @@ export function schedule(seed, { s, e, mode, p = 0.6, lo = 100, hi = 2000, amt =
       u = y;
     } else if (mode === 'monthly') { a = amt; u = 0.5; }
     else { if (i !== s) break; a = amt; u = 0; }
-    buys.push({ i, u, t: (i - 1 + u) / 12, amt: a, day: Math.max(1, Math.min(28, Math.round(u * 27) + 1)) });
+    const span = i === e ? endFrac : 1; // a buy in a partial month happens before its latest price
+    buys.push({ i, u, t: (i - 1 + u * span) / 12, amt: a, day: Math.max(1, Math.min(28, Math.round(u * span * 27) + 1)) });
   }
   return buys;
 }
@@ -104,9 +106,10 @@ const interp = (p0, p1, u) => Math.pow(p0, 1 - u) * Math.pow(p1, u);
  * assets: [{ id, local: number[] }]  (prices already in the chosen currency)
  * cpi: index per month (same currency)
  * detail: also return month-end paths and per-buy prices
+ * endFrac: how much of month e the data covers (1 = a full month)
  */
-export function runInvestor(buys, assets, { e, cpi, detail = false }) {
-  const tEnd = e / 12;
+export function runInvestor(buys, assets, { e, cpi, detail = false, endFrac = 1 }) {
+  const tEnd = (e - 1 + endFrac) / 12;
   const ts = buys.map((b) => b.t);
   const amts = buys.map((b) => b.amt);
   const invested = amts.reduce((x, y) => x + y, 0);

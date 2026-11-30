@@ -46,7 +46,7 @@ tests/                   node:test suites
 
 The data is updated automatically, so it never sits three months out of date:
 
-1. `.github/workflows/update-data.yml` runs every Monday and on the 1st and 2nd of each month. It downloads the latest month-end prices (Yahoo Finance), exchange rates and US CPI, runs the tests, and commits `public/data/prices.json` if anything changed (a new month lands a day or two after month-end; data stays monthly). The early months that come from other sources were filled once with `npm run update-data -- --backfill`.
+1. `.github/workflows/update-data.yml` runs every Monday and on the 1st and 2nd of each month. It downloads the latest month-end prices (Yahoo Finance), exchange rates and US CPI, runs the tests, and commits `public/data/prices.json` if anything changed (data is monthly; the month in progress is a provisional point from the latest Friday close, marked `partial` in the JSON and shown as e.g. "27 Nov 2026", and it becomes a normal month-end on the 1st). The early months that come from other sources were filled once with `npm run update-data -- --backfill`.
 2. Vercel sees the commit and redeploys within a minute.
 3. If the data is ever more than two months old, the workflow fails (GitHub emails you) and the site shows an **outdated** badge next to the date.
 

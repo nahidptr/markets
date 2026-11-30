@@ -86,6 +86,18 @@ test('runInvestor: inflation benchmark grows with CPI', () => {
   close(R.a.a.real, 1 / 1.1 - 1, 1e-6);
 });
 
+test('a partial last month shortens the time held', () => {
+  const asset = { id: 'a', local: [10, 10, 11] };
+  const cpi = [100, 100, 100];
+  const buys = schedule(1, { s: 1, e: 2, mode: 'lump', amt: 100, endFrac: 0.5 });
+  const R = runInvestor(buys, [asset], { e: 2, cpi, endFrac: 0.5 });
+  close(R.tEnd, 1.5 / 12);
+  close(R.a.a.fv, 110);
+  close(R.a.a.irr, 1.1 ** (12 / 1.5) - 1, 1e-6);
+  const m = schedule(1, { s: 1, e: 2, mode: 'monthly', amt: 1, endFrac: 0.5 });
+  close(m[1].t, (1 + 0.25) / 12);
+});
+
 test('parseCustomPrices reads common formats and forward-fills gaps', () => {
   const months = ['2020-01', '2020-02', '2020-03', '2020-04'];
   const { prices, count } = parseCustomPrices('2020-02-28,10\n2020/04 ; $1,200.5\njunk', months);
