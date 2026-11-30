@@ -5,14 +5,15 @@ Pick your currency, how you would have bought, and what to compare. Every purcha
 
 ## Features
 
-- **22 assets with flags**: S&P 500, Nasdaq 100, US small caps, Canada, Brazil, Europe, UK, Germany, France, Switzerland, Sweden, Japan, China, Hong Kong, South Korea, Taiwan, Australia, World (ACWI), Emerging Markets, gold, silver and Bitcoin.
+- **Ask it as a sentence**: "If I'd put $500 every month into Gold, S&P 500 from Aug 2010 to Oct 2026, in USD…" Each underlined part opens its setting.
+- **34 assets with flags**: US, European, Asian and emerging stock markets, the world index, gold, silver and Bitcoin, with history back to 2000.
 - **Add a stock you know**: paste monthly prices for any stock or fund (stored in the browser only).
-- **22 currencies**, converted month by month, so currency moves count.
+- **29 currencies**, converted month by month, so currency moves count.
 - **Three ways to buy**: random months, amounts and days (plus a 1,000-investor simulation), a fixed amount every month, or one lump sum.
 - **Inflation built in**: return after inflation for every asset, plus "Keeping up with inflation" and "Cash under the mattress" benchmarks.
-- **Chart views**: value, gain %, value after inflation, price (start = 100) and drawdown, with a log scale and per-asset toggles.
+- **Chart views**: value, gain %, value after inflation, price (start = 100) and drawdown, with a log scale, line-end labels and per-asset toggles (click a ranking row or legend item).
 - **Shareable**: every setting lives in the URL.
-- **Mobile first**: sticky section tabs and a bottom-sheet for settings on phones; side-by-side layout on desktop. Light and dark mode.
+- **Works on phones**: settings open as bottom sheets; one column everywhere. Light and dark mode.
 - No tracking, no cookies, no backend.
 
 ## Develop

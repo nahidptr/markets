@@ -1,6 +1,12 @@
 # Design: Hindsight, a visual redesign
 
-Status: **draft, waiting for feedback**. Date: 2026-11-30.
+Status: **implemented** (2026-11-30). Decisions: sentence layout, keep the gold accent, build directly (no mockup).
+Changes from the draft, made during the build:
+- **The legend stays.** Per the dataviz rules, charts with 2+ lines always keep a legend; line-end labels are added on top for the 4 highest visible lines (desktop only).
+- **Series colours** now use a validated categorical order. Gold and Bitcoin own its yellow and orange, the other assets get the six remaining hues, and each asset keeps its colour while selected. Beyond six, lines are muted grey (named in the legend, tooltip and ranking).
+- **Currency** uses a plain native `<select>` (no search box), and money shows short symbols ($, €).
+- **The "starts later" warning** is a one-line note under the sentence with *Leave them out*, not a chip.
+- **Mobile header** shows the shortened question once the sentence scrolls away (on desktop too).
 Scope: rename "Gold vs Markets" → **Hindsight**, and a new layout and visual style with much less text.
 Out of scope: the simulation, the data and the date-picker logic, which stay as they are (the picker moves, see §4).
 

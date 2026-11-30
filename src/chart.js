@@ -18,13 +18,17 @@ function niceStep(raw) {
  *   log: boolean
  *   fmt: (v) => string         full formatter for tooltip
  *   fmtAxis: (v) => string     compact formatter for axis
+ *   endLabels?: string[]       ids of series to name at the right end of their line
  */
 export function drawChart(el, o) {
   const cw = Math.max(280, el.clientWidth || 800);
   const W = 1000, sc = W / cw;
   const narrow = cw < 640;
   const H = Math.round(narrow ? W * 0.95 : Math.min(500, W * 0.5));
-  const fs = 11.5 * sc, Tp = 10 * sc, B = 28 * sc, Rm = 10 * sc;
+  const fs = 11.5 * sc, Tp = 10 * sc, B = 28 * sc;
+  const lastOf = (s) => { for (let k = s.v.length - 1; k >= 0; k--) if (s.v[k] != null && Number.isFinite(s.v[k])) return s.v[k]; return null; };
+  const labelled = o.series.filter((s) => (o.endLabels || []).includes(s.id) && lastOf(s) != null);
+  const Rm = (labelled.length ? Math.max(...labelled.map((s) => s.name.length)) * 7 + 18 : 10) * sc;
   const all = o.series.flatMap((s) => s.v).filter((v) => v != null && Number.isFinite(v));
   if (!all.length) { el.innerHTML = '<p class="empty">Nothing to show. Turn on at least one line.</p>'; return; }
 
@@ -91,6 +95,14 @@ export function drawChart(el, o) {
     const last = [...s.v].reverse().find((v) => v != null);
     g += `<path d="${path(s.v)}" fill="none" stroke="${s.color}" stroke-width="${(s.thin ? sw * 0.8 : sw).toFixed(2)}" ${s.dash ? `stroke-dasharray="${s.dash.split(' ').map((d) => d * sc).join(' ')}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
     if (!s.dash && last != null && (!log || last > 0)) g += `<circle cx="${x(n).toFixed(1)}" cy="${y(last).toFixed(1)}" r="${(3.5 * sc).toFixed(1)}" fill="${s.color}"/>`;
+  }
+  // direct labels at the line ends, nudged apart so they never overlap
+  if (labelled.length) {
+    const gap = fs * 1.25, top = Tp + fs / 2, bot = H - B - 2 * sc;
+    const items = labelled.filter((s) => !log || lastOf(s) > 0).map((s) => ({ s, y: y(lastOf(s)) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + gap);
+    for (let i = items.length - 1; i >= 0; i--) { items[i].y = Math.min(items[i].y, (i === items.length - 1 ? bot : items[i + 1].y - gap)); items[i].y = Math.max(items[i].y, top); }
+    for (const it of items) g += `<text x="${(x(n) + 9 * sc).toFixed(1)}" y="${(it.y + fs / 3).toFixed(1)}" font-family="Figtree, system-ui, sans-serif" font-size="${fs.toFixed(1)}" font-weight="600" fill="var(--ink-2)">${esc(it.s.name)}</text>`;
   }
   g += `<line class="hov" x1="0" x2="0" y1="${Tp}" y2="${H - B}" stroke="var(--muted)" stroke-width="${sc}" visibility="hidden"/>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Chart')}">${g}<rect x="${L}" y="0" width="${W - L - Rm}" height="${H - B}" fill="transparent"/></svg><div class="tip" hidden></div>`;

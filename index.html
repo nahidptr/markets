@@ -18,184 +18,149 @@
   <header class="top">
     <div class="wrap top-in">
       <a class="brand" href="/" aria-label="Hindsight home">
-        <img src="/favicon.svg" alt="" width="28" height="28">
+        <img src="/favicon.svg" alt="" width="26" height="26">
         <span>Hind<em>sight</em></span>
       </a>
+      <button type="button" class="top-sum" id="topSum" hidden aria-label="Back to your question"></button>
       <div class="top-actions">
         <span class="badge" id="dataBadge" title="Last month with prices"></span>
-        <button class="btn ghost sm" id="shareBtn" type="button" aria-label="Copy link to these settings">
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M8 12l4-4M7 9l-2 2a3 3 0 004 4l2-2M13 11l2-2a3 3 0 00-4-4L9 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <span>Copy link</span>
+        <button class="icon-btn" id="shareBtn" type="button" aria-label="Copy link to these settings" title="Copy link">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 12l4-4M7 9l-2 2a3 3 0 004 4l2-2M13 11l2-2a3 3 0 00-4-4L9 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </button>
       </div>
     </div>
   </header>
 
-  <div class="wrap shell">
-    <!-- Settings: sidebar on desktop, bottom sheet on mobile -->
-    <aside class="settings" id="settings" aria-label="Settings">
-      <div class="sheet-head">
-        <h2>Settings</h2>
-        <button class="btn sm" id="sheetDone" type="button">Show results</button>
-      </div>
-      <div class="set-body">
-        <section class="grp">
-          <h3>You</h3>
-          <div class="field">
-            <label for="cur">Your currency</label>
-            <select id="cur"></select>
-          </div>
-          <div class="field" id="inflField" hidden>
-            <label for="infl">Inflation in your currency <span class="unit">% a year</span></label>
-            <input id="infl" type="number" inputmode="decimal" step="0.1">
-            <p class="hint">USD uses the real monthly US CPI. For other currencies this is an approximate long-run average you can change.</p>
-          </div>
-        </section>
+  <main class="wrap page" id="main">
+    <section class="ask" id="ask">
+      <p class="q">
+        If I’d put <button type="button" class="tok" data-pop="how" id="tHow"></button>
+        into <button type="button" class="tok" data-pop="what" id="tWhat"></button>
+        from <span class="nw"><button type="button" class="tok" data-pop="when" id="tWhen"></button>,</span>
+        in <span class="nw"><button type="button" class="tok" data-pop="cur" id="tCur"></button>…</span>
+      </p>
+      <p class="note" id="startWarn" hidden></p>
+    </section>
 
-        <section class="grp">
-          <h3>When</h3>
-          <div id="range"></div>
-          <div class="presets" id="periodPresets" role="group" aria-label="Quick periods">
-            <button type="button" class="pill" data-range="max">Max</button>
-            <button type="button" class="pill" data-range="2010">Since 2010</button>
-            <button type="button" class="pill" data-years="20">20 y</button>
-            <button type="button" class="pill" data-years="10">10 y</button>
-            <button type="button" class="pill" data-years="5">5 y</button>
-          </div>
-        </section>
+    <section class="answer" id="verdict" aria-live="polite"></section>
 
-        <section class="grp">
-          <h3>How you buy</h3>
-          <div class="seg" role="radiogroup" aria-label="Buying style">
-            <label><input type="radio" name="mode" value="random" checked><span>Random</span></label>
-            <label><input type="radio" name="mode" value="monthly"><span>Monthly</span></label>
-            <label><input type="radio" name="mode" value="lump"><span>Lump sum</span></label>
-          </div>
-          <p class="hint" id="modeHint"></p>
-          <label class="check"><input id="divS" type="checkbox"> Reinvest dividends</label>
-          <p class="hint" id="divHint"></p>
-          <div class="field m-random">
-            <label for="freq">Chance of buying in a month <output id="freqV" for="freq">60%</output></label>
-            <input id="freq" type="range" min="10" max="100" step="5" value="60">
-          </div>
-          <div class="row2 m-random">
-            <div class="field"><label for="minA">Smallest buy</label><input id="minA" type="number" inputmode="decimal" min="1" step="any"></div>
-            <div class="field"><label for="maxA">Largest buy</label><input id="maxA" type="number" inputmode="decimal" min="1" step="any"></div>
-          </div>
-          <div class="field m-fixed" hidden>
-            <label for="amt" id="amtLabel">Amount each month</label>
-            <input id="amt" type="number" inputmode="decimal" min="1" step="any">
-          </div>
-          <div class="m-random seed-row">
-            <button type="button" class="btn ghost sm" id="runBtn">
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10a6 6 0 0110.4-4M16 10a6 6 0 01-10.4 4M14 3v3.5h-3.5M6 17v-3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              New random investor
-            </button>
-            <span class="muted mono sm-t" id="seedL"></span>
-          </div>
-        </section>
-
-        <section class="grp">
-          <h3>What you compare <span class="count" id="selCount"></span></h3>
-          <div class="presets" id="assetPresets" role="group" aria-label="Asset presets">
-            <button type="button" class="pill" data-preset="majors">Majors</button>
-            <button type="button" class="pill" data-preset="hard">Gold, silver, Bitcoin</button>
-            <button type="button" class="pill" data-preset="emerging">Emerging</button>
-            <button type="button" class="pill" data-preset="all">All</button>
-            <button type="button" class="pill" data-preset="none">None</button>
-          </div>
-          <div id="assetGroups"></div>
-          <p class="warn" id="startWarn" hidden></p>
-          <details class="custom" id="customBox">
-            <summary>Add a stock you know</summary>
-            <div class="custom-in">
-              <p class="hint">Invest in what you understand. Paste month-end prices in US dollars, one per line as <code>YYYY-MM,price</code>. Adjusted closes work best. Saved in this browser only.</p>
-              <input id="cName" type="text" placeholder="Name, e.g. Pfizer" maxlength="24" aria-label="Stock name">
-              <textarea id="cData" rows="5" placeholder="2015-01,31.20&#10;2015-02,33.05&#10;…" aria-label="Monthly prices"></textarea>
-              <button type="button" class="btn ghost sm" id="cAdd">Add to comparison</button>
-              <p class="hint" id="cMsg" aria-live="polite"></p>
-            </div>
-          </details>
-        </section>
-      </div>
-    </aside>
-    <div class="backdrop" id="backdrop" hidden></div>
-
-    <main class="main" id="main">
-      <section class="verdict" id="verdict" aria-live="polite"></section>
-
-      <nav class="tabs" id="tabs" aria-label="Sections">
-        <button type="button" data-tab="rank" aria-current="true">Ranking</button>
-        <button type="button" data-tab="chart">Chart</button>
-        <button type="button" data-tab="odds">Odds</button>
-        <button type="button" data-tab="buys">Buys</button>
-        <button type="button" data-tab="about">About</button>
-      </nav>
-
-      <section class="card tab-pane" data-pane="rank" id="rankPane">
-        <header class="card-h">
-          <h2>Ranking</h2>
-          <p class="sub" id="runSum"></p>
-        </header>
-        <ol class="board" id="board"></ol>
-      </section>
-
-      <section class="card tab-pane" data-pane="chart">
-        <header class="card-h">
-          <h2>Over time</h2>
-          <label class="check"><input id="logS" type="checkbox"> Log scale</label>
-        </header>
+    <section class="block chart-block">
+      <div class="chart-bar">
         <div class="seg metric" id="metricSeg" role="radiogroup" aria-label="What the chart shows"></div>
-        <p class="sub" id="metricHint"></p>
-        <div class="legend-tools">
-          <span class="muted sm-t">Show</span>
-          <button type="button" class="link" data-show="all">all</button>
-          <button type="button" class="link" data-show="top5">top 5</button>
-          <button type="button" class="link" data-show="none">none</button>
-        </div>
-        <div class="legend" id="legend"></div>
-        <div class="chart" id="chart"></div>
-      </section>
+        <label class="check sm"><input id="logS" type="checkbox"> Log</label>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="legend" id="legend"></div>
+    </section>
 
-      <section class="card tab-pane" data-pane="odds" id="oddsPane">
-        <header class="card-h">
-          <h2>1,000 random investors</h2>
-          <p class="sub">Same settings, 1,000 different random schedules. Annual return (XIRR) for each asset: the thin bar covers 90% of investors, the thick bar the middle half, the tick is the median.</p>
-        </header>
-        <div id="dist"></div>
-        <div class="axis" id="axis"></div>
-      </section>
+    <nav class="tabs" id="tabs" aria-label="Details">
+      <button type="button" data-tab="rank" aria-current="true">Ranking</button>
+      <button type="button" data-tab="odds">Odds</button>
+      <button type="button" data-tab="buys">Every buy</button>
+      <button type="button" data-tab="about">How it works</button>
+    </nav>
 
-      <section class="card tab-pane" data-pane="buys">
-        <header class="card-h">
-          <h2>Every purchase</h2>
-          <p class="sub" id="ledgerSub"></p>
-        </header>
-        <div class="tbl"><table id="ledger"></table></div>
-      </section>
+    <section class="block tab-pane on" data-pane="rank">
+      <p class="meta" id="runSum"></p>
+      <ol class="board" id="board"></ol>
+    </section>
 
-      <section class="card tab-pane about" data-pane="about">
-        <header class="card-h"><h2>How it works</h2></header>
-        <ul>
-          <li><b>Prices</b> are month-end prices of US-listed ETFs an ordinary investor could buy, with fund fees already taken out. By default dividends are reinvested (total return); switch <i>Reinvest dividends</i> off to count price changes only. Gold, silver and Bitcoin pay no dividends, so they do not change.</li>
-          <li><b>Same money everywhere.</b> Each purchase goes into every asset on the same day and for the same amount. Random purchases land on a random day; the price is interpolated between month-ends. Monthly buys happen mid-month; a lump sum buys at the start of the first month.</li>
-          <li><b>Inflation.</b> "After inflation" restates every purchase in end-date money and recomputes the annual return. "Keeping up with inflation" is what your cash needed to grow to just to keep its buying power.</li>
-          <li><b>Your currency.</b> US-dollar prices are converted at each month's exchange rate, so a non-US investor also sees currency moves.</li>
-          <li><b>Index proxies.</b> Country ETFs track their markets closely but are not the exact local index. Hover or long-press an asset to see which fund is used.</li>
-          <li><b>Bitcoin before 2013</b> traded on tiny exchanges. The prices are real, but almost nobody could have bought meaningful amounts, so treat early Bitcoin results as an upper bound.</li>
-          <li><b>Not included:</b> personal taxes, brokerage fees and spreads.</li>
-          <li>Past returns say little about the future. This is a history lesson, not financial advice.</li>
-        </ul>
-        <p class="sub" id="dataInfo"></p>
-      </section>
-    </main>
+    <section class="block tab-pane" data-pane="odds">
+      <p class="meta">1,000 random investors, same settings. Yearly return per asset:</p>
+      <p class="odds-key" aria-hidden="true"><span><i class="k-rng"></i>90% of them</span><span><i class="k-iqr"></i>middle half</span><span><i class="k-med"></i>median</span></p>
+      <div id="dist"></div>
+      <div class="axis" id="axis"></div>
+    </section>
+
+    <section class="block tab-pane" data-pane="buys">
+      <p class="meta" id="ledgerSub"></p>
+      <div class="tbl"><table id="ledger"></table></div>
+    </section>
+
+    <section class="block tab-pane about" data-pane="about">
+      <ul>
+        <li><b>Prices</b> are month-end prices of US-listed funds anyone could buy, after fund fees. Dividends are reinvested unless you switch that off.</li>
+        <li><b>Same money everywhere.</b> Each buy goes into every asset on the same day, for the same amount.</li>
+        <li><b>After inflation</b> restates every buy in end-date money. <i>Inflation</i> in the ranking is what your cash needed just to keep its buying power.</li>
+        <li><b>Your currency.</b> Prices are converted at each month’s exchange rate, so currency moves count too.</li>
+        <li><b>Proxies.</b> Country funds track their markets closely but aren’t the exact local index. Hover an asset to see the fund.</li>
+        <li><b>Early Bitcoin</b> (before 2013) traded on tiny exchanges. Treat those results as an upper bound.</li>
+        <li><b>Not included:</b> taxes, brokerage fees, spreads. History, not advice.</li>
+      </ul>
+      <p class="meta" id="dataInfo"></p>
+    </section>
+  </main>
+
+  <!-- Popovers (bottom sheets on phones) -->
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="pop" id="pop-how" role="dialog" aria-label="How you buy" hidden>
+    <div class="pop-h"><h2>How you buy</h2><button type="button" class="pop-x" aria-label="Close">Done</button></div>
+    <div class="seg" role="radiogroup" aria-label="Buying style">
+      <label><input type="radio" name="mode" value="random" checked><span>Random</span></label>
+      <label><input type="radio" name="mode" value="monthly"><span>Monthly</span></label>
+      <label><input type="radio" name="mode" value="lump"><span>Once</span></label>
+    </div>
+    <div class="field m-random">
+      <label for="freq">Buys in <output id="freqV" for="freq">60%</output> of months</label>
+      <input id="freq" type="range" min="10" max="100" step="5" value="60">
+    </div>
+    <div class="row2 m-random">
+      <div class="field"><label for="minA">From</label><input id="minA" type="number" inputmode="decimal" min="1" step="any"></div>
+      <div class="field"><label for="maxA">To</label><input id="maxA" type="number" inputmode="decimal" min="1" step="any"></div>
+    </div>
+    <div class="field m-fixed" hidden>
+      <label for="amt" id="amtLabel">Amount</label>
+      <input id="amt" type="number" inputmode="decimal" min="1" step="any">
+    </div>
+    <button type="button" class="btn ghost sm m-random" id="runBtn">
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M4 10a6 6 0 0110.4-4M16 10a6 6 0 01-10.4 4M14 3v3.5h-3.5M6 17v-3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Roll a new investor
+    </button>
   </div>
 
-  <div class="dock" id="dock">
-    <button type="button" class="dock-btn" id="dockBtn" aria-controls="settings" aria-expanded="false">
-      <span class="dock-sum" id="dockSum"></span>
-      <span class="dock-cta">Settings</span>
-    </button>
+  <div class="pop wide" id="pop-what" role="dialog" aria-label="What you compare" hidden>
+    <div class="pop-h"><h2>Compare <span class="count" id="selCount"></span></h2><button type="button" class="pop-x" aria-label="Close">Done</button></div>
+    <div class="presets" id="assetPresets" role="group" aria-label="Asset presets">
+      <button type="button" class="pill" data-preset="majors">Majors</button>
+      <button type="button" class="pill" data-preset="hard">Metals &amp; crypto</button>
+      <button type="button" class="pill" data-preset="emerging">Emerging</button>
+      <button type="button" class="pill" data-preset="all">All</button>
+      <button type="button" class="pill" data-preset="none">None</button>
+    </div>
+    <label class="check" title="On: dividends are put straight back in (total return). Off: price changes only. Gold, silver and Bitcoin pay none."><input id="divS" type="checkbox"> Reinvest dividends</label>
+    <div id="assetGroups"></div>
+    <details class="custom" id="customBox">
+      <summary>Add your own stock</summary>
+      <div class="custom-in">
+        <p class="hint">Month-end US-dollar prices, one per line: <code>YYYY-MM,price</code>. Stays in this browser.</p>
+        <input id="cName" type="text" placeholder="Name, e.g. Pfizer" maxlength="24" aria-label="Stock name">
+        <textarea id="cData" rows="4" placeholder="2015-01,31.20&#10;2015-02,33.05&#10;…" aria-label="Monthly prices"></textarea>
+        <button type="button" class="btn ghost sm" id="cAdd">Add</button>
+        <p class="hint" id="cMsg" aria-live="polite"></p>
+      </div>
+    </details>
+  </div>
+
+  <div class="pop" id="pop-when" role="dialog" aria-label="When" hidden>
+    <div class="pop-h"><h2>When</h2><button type="button" class="pop-x" aria-label="Close">Done</button></div>
+    <div id="range"></div>
+    <div class="presets" id="periodPresets" role="group" aria-label="Quick periods">
+      <button type="button" class="pill" data-range="max">Max</button>
+      <button type="button" class="pill" data-range="2010">Since 2010</button>
+      <button type="button" class="pill" data-years="20">20 y</button>
+      <button type="button" class="pill" data-years="10">10 y</button>
+      <button type="button" class="pill" data-years="5">5 y</button>
+    </div>
+  </div>
+
+  <div class="pop" id="pop-cur" role="dialog" aria-label="Your currency" hidden>
+    <div class="pop-h"><h2>Your currency</h2><button type="button" class="pop-x" aria-label="Close">Done</button></div>
+    <select id="cur" aria-label="Currency"></select>
+    <div class="field" id="inflField" hidden>
+      <label for="infl">Inflation <span class="unit">% a year, approx.</span></label>
+      <input id="infl" type="number" inputmode="decimal" step="0.1">
+    </div>
   </div>
 
   <script type="module" src="/src/main.js"></script>
