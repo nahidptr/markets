@@ -421,10 +421,17 @@ function run() {
   R.cfg = cfg;
   R.order = [...cfg.sel].sort((x, y) => (R.a[y.id]?.fv ?? 0) - (R.a[x.id]?.fv ?? 0));
   lastRun = R;
+  setInvestedTotal(R);
   renderVerdict(R); renderBoard(R); renderChart(); renderLedger(R);
   if (state.mode === 'random') runMC(cfg);
   else { mcToken++; $('dist').innerHTML = '<p class="empty">Odds need random buying. <button type="button" class="link" data-open="how">Switch to random</button></p>'; $('axis').innerHTML = ''; }
   pops.place();
+}
+
+/** The Invest tile says how much went in in total (random buying makes this differ per investor). */
+function setInvestedTotal(R) {
+  const how = { random: 'at random', monthly: `${R.buys.length} months`, lump: 'once, at the start' }[state.mode];
+  $('tHow').querySelector('.t-s').innerHTML = state.mode === 'lump' ? how : `<b>${esc(money(R.invested))}</b> total, ${how}`;
 }
 
 /* ---------------- answer ---------------- */
@@ -448,7 +455,7 @@ function renderVerdict(R) {
   const beat = R.order.filter((a) => R.a[a.id].fv > R.inflNeeded).length;
   $('verdict').innerHTML = `
     <div class="hero">
-      <p class="h-k">${flagImg(best)}<span><b>${esc(best.name)}</b> would be worth</span></p>
+      <p class="h-k">${flagImg(best)}<span>Your <b class="inv">${money(R.invested)}</b> in <b>${esc(best.name)}</b> would now be worth</span></p>
       <p class="h-v">${money(bv.fv)}</p>
       <p class="h-s">${mult(bv.fv / R.invested)} your money · ${sPct(bv.real)} a year after inflation ${early}</p>
     </div>
