@@ -2,9 +2,11 @@ name: Update price data
 
 on:
   schedule:
-    # Every Monday at 06:17 UTC. Prices are month-end, so a new month lands within a week of
-    # month-end and the other runs retry or are no-ops (nothing is committed when nothing changed).
+    # Weekly (Mondays 06:17 UTC), plus the 1st and 2nd of each month so a finished month lands
+    # right after month-end instead of up to a week later. Prices are month-end closes; runs with
+    # nothing new are no-ops (nothing is committed when nothing changed).
     - cron: "17 6 * * 1"
+    - cron: "17 6 1,2 * *"
   workflow_dispatch: {}
 
 permissions:
