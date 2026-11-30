@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { monthRange, lastCompleteMonth, parseYahooMonthly, splice, ffill, update } from '../scripts/update-data.mjs';
+import { monthRange, lastCompleteMonth, parseYahooMonthly, splice, ffill, update, sameExceptUpdated,
+  backfillFromProxy, backfillFx, parseMonthlyCsv } from '../scripts/update-data.mjs';
 
 test('monthRange and lastCompleteMonth', () => {
   assert.deepEqual(monthRange('2025-11', '2026-02'), ['2025-11', '2025-12', '2026-01', '2026-02']);
@@ -25,7 +26,8 @@ test('splice rescales old history onto the new series', () => {
 });
 
 test('ffill', () => {
-  assert.deepEqual(ffill([null, 2, null, 4, null]), [2, 2, 2, 4, 4]);
+  // leading gaps stay null (an exchange rate before it existed), later gaps carry the last value
+  assert.deepEqual(ffill([null, 2, null, 4, null]), [null, 2, 2, 4, 4]);
 });
 
 test('update() with a mocked network extends every series by one month', async () => {
@@ -66,4 +68,31 @@ test('update() with a mocked network extends every series by one month', async (
   }
   assert.equal(out.cpiUS.length, out.months.length);
   for (const v of Object.values(out.fx)) assert.equal(v.length, out.months.length);
+});
+
+test('sameExceptUpdated ignores only the updated stamp', () => {
+  const a = { updated: '2026-11-02', end: '2026-10', months: ['2026-10'] };
+  assert.equal(sameExceptUpdated(a, { ...a, updated: '2026-11-09' }), true);
+  assert.equal(sameExceptUpdated(a, { ...a, updated: '2026-11-09', end: '2026-11' }), false);
+});
+
+test('parseMonthlyCsv skips blanks and can invert', () => {
+  assert.deepEqual(parseMonthlyCsv('date,v\n2000-01-01,2\n2000-02-01,.\n2000-03-01,4\n'), { '2000-01': 2, '2000-03': 4 });
+  assert.deepEqual(parseMonthlyCsv('date,v\n2000-01-01,2', true), { '2000-01': 0.5 });
+});
+
+test('backfillFromProxy joins at the first ETF month and takes the fee out', () => {
+  const months = ['m0', 'm1', 'm2', 'm3'];
+  // ETF starts at m2 at 10; proxy is flat at 100, so the only change before m2 is the fee.
+  const out = backfillFromProxy([null, null, 10, 11], months, { m0: 100, m1: 100, m2: 100 }, 0.12);
+  assert.equal(out[2], 10); assert.equal(out[3], 11);
+  assert.ok(Math.abs(out[1] - 10 / Math.pow(0.88, 1 / 12)) < 1e-5);
+  assert.ok(Math.abs(out[0] - 10 / Math.pow(0.88, 2 / 12)) < 1e-5);
+  assert.ok(out[0] > out[1] && out[1] > out[2], 'a fee means the fund lags the proxy');
+  // proxy gap stays a gap, never invented
+  assert.equal(backfillFromProxy([null, null, 10], ['a', 'b', 'c'], { a: 1, c: 1 }, 0)[1], null);
+});
+
+test('backfillFx fills only before the series starts, without rescaling', () => {
+  assert.deepEqual(backfillFx([null, null, 0.9, 0.8], ['a', 'b', 'c', 'd'], { a: 1.1, c: 5, d: 5 }), [1.1, null, 0.9, 0.8]);
 });

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gold vs Markets</title>
-  <meta name="description" content="What if you had kept buying gold, Bitcoin or the world's stock markets since 2010? Backtest it in your own currency, after inflation.">
+  <meta name="description" content="What if you had kept buying gold, Bitcoin or the world's stock markets since 2000? Backtest it in your own currency, after inflation.">
   <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1014" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="Gold vs Markets">
-  <meta property="og:description" content="Gold, silver, Bitcoin and 19 stock markets since 2010, in your currency, after inflation.">
+  <meta property="og:description" content="Gold, silver, Bitcoin and 19 stock markets since 2000, in your currency, after inflation.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,21 +48,19 @@
           <div class="field" id="inflField" hidden>
             <label for="infl">Inflation in your currency <span class="unit">% a year</span></label>
             <input id="infl" type="number" inputmode="decimal" step="0.1">
-            <p class="hint">USD uses the real monthly US CPI. For other currencies this is an approximate 2010–2025 average you can change.</p>
+            <p class="hint">USD uses the real monthly US CPI. For other currencies this is an approximate long-run average you can change.</p>
           </div>
         </section>
 
         <section class="grp">
           <h3>When</h3>
-          <div class="row2">
-            <div class="field"><label for="startM">From</label><select id="startM"></select></div>
-            <div class="field"><label for="endM">To</label><select id="endM"></select></div>
-          </div>
+          <div id="range"></div>
           <div class="presets" id="periodPresets" role="group" aria-label="Quick periods">
-            <button type="button" class="pill" data-years="0">Since 2010</button>
-            <button type="button" class="pill" data-years="10">10 years</button>
-            <button type="button" class="pill" data-years="5">5 years</button>
-            <button type="button" class="pill" data-years="3">3 years</button>
+            <button type="button" class="pill" data-range="max">Max</button>
+            <button type="button" class="pill" data-range="2010">Since 2010</button>
+            <button type="button" class="pill" data-years="20">20 y</button>
+            <button type="button" class="pill" data-years="10">10 y</button>
+            <button type="button" class="pill" data-years="5">5 y</button>
           </div>
         </section>
 

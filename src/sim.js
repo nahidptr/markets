@@ -63,9 +63,9 @@ export function firstBuyIdx(prices) {
   return f < 0 ? Infinity : Math.max(1, f + 1);
 }
 
-/** Price series converted into the chosen currency. `fx` is units per USD, or null for USD. */
+/** Price series converted into the chosen currency. `fx` is units per USD, or null for USD. Months without a rate are null. */
 export function localPrices(prices, fx) {
-  return fx ? prices.map((p, i) => (p == null ? null : p * fx[i])) : prices.slice();
+  return fx ? prices.map((p, i) => (p == null || fx[i] == null ? null : p * fx[i])) : prices.slice();
 }
 
 /** CPI-like index for a currency. USD uses the real CPI; others compound a yearly rate. */

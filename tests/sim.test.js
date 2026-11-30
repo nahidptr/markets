@@ -40,6 +40,7 @@ test('firstBuyIdx needs a previous month-end', () => {
 
 test('localPrices converts with FX and keeps nulls', () => {
   assert.deepEqual(localPrices([null, 2, 4], [10, 10, 0.5]), [null, 20, 2]);
+  assert.deepEqual(localPrices([1, 2], [null, 3]), [null, 6], 'no rate, no price');
   assert.deepEqual(localPrices([1, 2], null), [1, 2]);
 });
 
@@ -102,7 +103,12 @@ test('bundled data file is consistent', () => {
   const n = d.months.length;
   assert.ok(n > 100);
   assert.equal(d.cpiUS.length, n);
-  for (const [c, v] of Object.entries(d.fx)) assert.equal(v.length, n, `fx ${c}`);
+  for (const [c, v] of Object.entries(d.fx)) {
+    assert.equal(v.length, n, `fx ${c}`);
+    // a rate may start late (nothing invented before it), but has no holes after its first value
+    const f = v.findIndex((x) => x != null);
+    assert.ok(f >= 0 && v.slice(f).every((x) => x > 0), `fx ${c} has gaps`);
+  }
   const ids = new Set();
   for (const a of d.assets) {
     assert.ok(!ids.has(a.id), `duplicate ${a.id}`); ids.add(a.id);

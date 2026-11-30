@@ -1,5 +1,6 @@
 import './styles.css';
 import { drawChart } from './chart.js';
+import { createRangePicker } from './range.js';
 import {
   schedule, runInvestor, xirr, firstBuyIdx, localPrices, cpiIndex, quantile, parseCustomPrices, monthsSince,
 } from './sim.js';
@@ -12,7 +13,7 @@ const CUSTOM_KEY = 'gvm.custom.v1';
 const DEFAULT_START = '2010-08';
 const DESKTOP = matchMedia('(min-width: 1024px)');
 
-// Approximate average CPI inflation 2010–2025, % a year (editable in the UI).
+// Approximate long-run average CPI inflation, % a year (editable in the UI).
 const INFL_DEFAULT = {
   USD: 2.7, EUR: 2.2, GBP: 2.9, CHF: 0.4, SEK: 1.9, INR: 6.2, AUD: 2.7, TWD: 1.3, JPY: 0.9, CAD: 2.5,
   SGD: 2.2, NOK: 2.7, DKK: 1.8, CNY: 2.0, HKD: 2.4, KRW: 2.2, NZD: 2.6, ZAR: 5.3, MXN: 4.4, BRL: 6.0, THB: 1.4, MYR: 2.0,
@@ -44,7 +45,7 @@ const METRICS = [
 ];
 
 /* ---------------- state ---------------- */
-let DATA, M, N, ASSETS = [], state = {}, lastRun = null, mcToken = 0;
+let DATA, M, N, ASSETS = [], state = {}, lastRun = null, mcToken = 0, picker = null, runTimer = 0;
 const hidden = new Set();
 let fmtMoney, fmtCompact;
 
@@ -131,20 +132,28 @@ function writeState() {
 /* ---------------- controls ---------------- */
 function initControls() {
   $('cur').innerHTML = ['USD', ...Object.keys(DATA.fx)].map((c) => `<option value="${c}">${c} – ${CUR_NAMES[c] || c}</option>`).join('');
-  const opts = M.map((m, i) => (i === 0 ? '' : `<option value="${m}">${lab(i)}</option>`)).join('');
-  $('startM').innerHTML = opts; $('endM').innerHTML = opts;
+  picker = createRangePicker($('range'), {
+    months: M,
+    onChange: (s, e, live) => {
+      state.start = M[s]; state.end = M[e];
+      clearTimeout(runTimer);
+      if (live) runTimer = setTimeout(run, 120); else run();
+    },
+  });
   $('metricSeg').innerHTML = METRICS.map((m) => `<label><input type="radio" name="metric" value="${m.id}"><span>${m.label}</span></label>`).join('');
   renderAssetPicker();
 
   $('cur').addEventListener('change', (e) => { state.cur = e.target.value; state.infl = INFL_DEFAULT[state.cur] ?? 2.5; run(); });
   $('infl').addEventListener('change', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { state.infl = v; run(); } });
-  $('startM').addEventListener('change', (e) => { state.start = e.target.value; if (M.indexOf(state.end) < M.indexOf(state.start)) state.end = state.start; run(); });
-  $('endM').addEventListener('change', (e) => { state.end = e.target.value; if (M.indexOf(state.end) < M.indexOf(state.start)) state.start = state.end; run(); });
   $('periodPresets').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-years]'); if (!b) return;
-    const yrs = +b.dataset.years;
+    const b = e.target.closest('[data-years],[data-range]'); if (!b) return;
     state.end = M[N - 1];
-    state.start = yrs ? M[Math.max(1, N - yrs * 12)] : DEFAULT_START;
+    state.start = M[presetStart(b)];
+    run();
+  });
+  $('startWarn').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-drop]'); if (!b) return;
+    b.dataset.drop.split(',').forEach((id) => state.assets.delete(id));
     run();
   });
   document.querySelectorAll('input[name=mode]').forEach((el) => el.addEventListener('change', () => { state.mode = el.value; run(); }));
@@ -231,7 +240,7 @@ function removeCustom(id) {
 }
 
 function syncControls() {
-  $('cur').value = state.cur; $('startM').value = state.start; $('endM').value = state.end;
+  $('cur').value = state.cur;
   $('infl').value = state.infl; $('inflField').hidden = state.cur === 'USD';
   document.querySelectorAll('input[name=mode]').forEach((el) => { el.checked = el.value === state.mode; });
   document.querySelectorAll('input[name=metric]').forEach((el) => { el.checked = el.value === state.metric; });
@@ -255,11 +264,11 @@ function syncControls() {
   document.querySelectorAll('#assetGroups .chip').forEach((el) => el.setAttribute('aria-pressed', state.assets.has(el.dataset.id)));
   $('selCount').textContent = `${state.assets.size} of ${ASSETS.length}`;
   const sIdx = M.indexOf(state.start), eIdx = M.indexOf(state.end);
-  document.querySelectorAll('#periodPresets [data-years]').forEach((b) => {
-    const yrs = +b.dataset.years;
-    const on = eIdx === N - 1 && (yrs ? sIdx === Math.max(1, N - yrs * 12) : state.start === DEFAULT_START);
-    b.setAttribute('aria-pressed', on);
+  document.querySelectorAll('#periodPresets .pill').forEach((b) => {
+    b.setAttribute('aria-pressed', eIdx === N - 1 && sIdx === presetStart(b));
   });
+  const av = availability();
+  picker.update({ s: sIdx, e: eIdx, avail: av.need, availNote: av.note, spark: sparkData() });
   document.querySelectorAll('#assetPresets [data-preset]').forEach((b) => {
     const p = b.dataset.preset;
     const want = p === 'all' ? ASSETS.map((a) => a.id) : p === 'none' ? [] : PRESETS[p];
@@ -299,18 +308,53 @@ function setTab(tab, scroll) {
 }
 
 /* ---------------- run ---------------- */
-function config() {
+/** Gold and the S&P 500 in the chosen currency, for the date picker's sparkline. */
+function sparkData() {
+  const key = `${state.cur}|${state.div}`;
+  const fx = state.cur === 'USD' ? null : DATA.fx[state.cur];
+  const pick = [['gold', 'var(--c-gold)'], ['spx', 'var(--ink-2)']]
+    .map(([id, color]) => [ASSETS.find((x) => x.id === id), color]).filter(([a]) => a);
+  return {
+    key,
+    lines: pick.map(([a, color]) => ({ color, v: localPrices(state.div || !a.px ? a.prices : a.px, fx) })),
+    legend: pick.map(([a, color]) => `<span><i style="background:${color}"></i>${esc(a.short || a.name)}</span>`).join('') + '<span class="muted">log scale</span>',
+  };
+}
+function presetStart(b) {
+  if (b.dataset.range === 'max') return 1;
+  if (b.dataset.range === '2010') return M.indexOf(DEFAULT_START);
+  return Math.max(1, N - +b.dataset.years * 12);
+}
+/** First month the chosen currency can be bought in (it needs last month's exchange rate too). */
+const fxFirstBuy = () => (state.cur === 'USD' ? 1 : firstBuyIdx(DATA.fx[state.cur]));
+/** First month where every selected asset and the currency have data, and a note for the picker. */
+function availability() {
   const sel = ASSETS.filter((a) => state.assets.has(a.id));
+  const fxN = fxFirstBuy();
+  const aN = sel.length ? Math.max(...sel.map((a) => a.firstBuy)) : 1;
+  const need = Math.max(fxN, aN);
+  if (need <= 1) return { need, note: '' };
+  const who = fxN >= aN ? `${state.cur} exchange rates` : sel.filter((a) => a.firstBuy === aN).map((a) => a.short || a.name).join(', ');
+  return { need, note: `No data for ${who} before ${lab(need - 1)}` };
+}
+function config() {
+  const all = ASSETS.filter((a) => state.assets.has(a.id));
   let s = M.indexOf(state.start);
   const e = M.indexOf(state.end);
-  const need = sel.length ? Math.max(...sel.map((a) => a.firstBuy)) : 1;
+  const fxN = fxFirstBuy();
+  const curLate = fxN > s;
+  if (curLate) s = Math.min(fxN, e);
+  // Assets with no price at all in the window are left out; ones that start inside it push the start back.
+  const sel = fxN > e ? [] : all.filter((a) => a.firstBuy <= e);
+  const left = all.filter((a) => a.firstBuy > e);
+  const need = sel.length ? Math.max(...sel.map((a) => a.firstBuy)) : s;
   const late = sel.filter((a) => a.firstBuy > s);
   if (need > s) s = Math.min(need, e);
   const fx = state.cur === 'USD' ? null : DATA.fx[state.cur];
   let lo = state.lo, hi = state.hi; if (hi < lo) [lo, hi] = [hi, lo];
-  const cols = colors(sel);
+  const cols = colors(all);
   return {
-    s, e, late, sel, fx, cols,
+    s, e, late, left, curLate, fxN, all, sel, fx, cols,
     sch: { s, e, mode: state.mode, p: state.p / 100, lo, hi, amt: state.amt },
     cpi: cpiIndex(M, state.cur, DATA.cpiUS, state.infl),
     assets: sel.map((a) => ({ id: a.id, local: localPrices(state.div || !a.px ? a.prices : a.px, fx) })),
@@ -322,12 +366,27 @@ function run() {
   syncControls(); writeState();
   const cfg = config();
   const warn = $('startWarn');
+  const names = (list) => list.map((a) => esc(a.short || a.name)).join(', ');
+  const has = (list) => (list.length > 1 ? 'have' : 'has');
+  const msgs = [];
+  if (cfg.fxN > cfg.e) msgs.push(`${state.cur} exchange rates start in ${lab(cfg.fxN - 1)}, after this window ends. Pick a later end date or another currency.`);
+  else if (cfg.curLate) msgs.push(`${state.cur} exchange rates start in ${lab(cfg.fxN - 1)}, so everything starts in ${lab(cfg.fxN)}.`);
+  if (cfg.left.length && cfg.fxN <= cfg.e) msgs.push(`${names(cfg.left)} ${has(cfg.left)} no prices in this window, so ${cfg.left.length > 1 ? 'they are' : 'it is'} left out.`);
   if (cfg.late.length && cfg.sel.length) {
-    warn.hidden = false;
-    warn.textContent = `${cfg.late.map((a) => a.short || a.name).join(', ')} ${cfg.late.length > 1 ? 'have' : 'has'} no prices before ${lab(cfg.s - 1)}, so everything starts in ${lab(cfg.s)}.`;
-  } else warn.hidden = true;
+    const starts = [...cfg.late].sort((x, y) => y.firstBuy - x.firstBuy).map((a) => `${esc(a.short || a.name)} (${lab(a.firstBuy - 1)})`).join(', ');
+    msgs.push(`Some picks start later: ${starts}. Everything is compared from ${lab(cfg.s)}. <button type="button" class="link" data-drop="${cfg.late.map((a) => a.id).join(',')}">Leave ${cfg.late.length > 1 ? 'them' : 'it'} out</button>`);
+  }
+  warn.hidden = !msgs.length;
+  warn.innerHTML = msgs.join('<br>');
 
   if (!cfg.sel.length) {
+    if (cfg.all.length) {
+      lastRun = null; mcToken++;
+      $('verdict').innerHTML = '<h1 class="v-head">No prices in this window.</h1><p class="v-sub">None of your picks (or your currency) has data for these dates. Widen the dates or pick other assets.</p>';
+      ['board', 'legend', 'chart', 'dist', 'axis', 'ledger'].forEach((id) => { $(id).innerHTML = ''; });
+      $('runSum').textContent = '';
+      return;
+    }
     lastRun = null; mcToken++;
     $('verdict').innerHTML = '<h1 class="v-head">Pick something to compare.</h1><p class="v-sub">Open Settings and choose at least one market, metal or coin.</p>';
     ['board', 'legend', 'chart', 'dist', 'axis', 'ledger'].forEach((id) => { $(id).innerHTML = ''; });
