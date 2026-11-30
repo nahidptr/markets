@@ -7,6 +7,9 @@ Changes from the draft, made during the build:
 - **Currency** uses a plain native `<select>` (no search box), and money shows short symbols ($, €).
 - **The "starts later" warning** is a one-line note under the sentence with *Leave them out*, not a chip.
 - **Mobile header** shows the shortened question once the sentence scrolls away (on desktop too).
+- **Follow-up (same day):** the sentence was too big and hard to scan, so it became four labelled tiles with icons
+  (*Invest · Into · When · Currency*, each a value plus a short subtitle) under "What if you had invested…".
+  The ranking is now always visible above the chart; Odds / Every buy / How it works are the tabs below. The hero number is smaller.
 Scope: rename "Gold vs Markets" → **Hindsight**, and a new layout and visual style with much less text.
 Out of scope: the simulation, the data and the date-picker logic, which stay as they are (the picker moves, see §4).
 

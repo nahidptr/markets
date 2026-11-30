@@ -274,15 +274,21 @@ function removeCustom(id) {
   state.assets.delete(id); buildAssets(); renderAssetPicker(); run();
 }
 
-/** The words in the question. */
-function tokenText() {
+/** What each setting tile shows: a value and a short line under it. */
+function tileText() {
   const sel = ASSETS.filter((a) => state.assets.has(a.id)).sort((a, b) => (b.id === 'gold') - (a.id === 'gold'));
-  const what = !sel.length ? 'nothing yet'
-    : sel.length <= 2 ? sel.map(nameOf).join(' and ')
-      : `${sel.slice(0, 2).map(nameOf).join(', ')} +${sel.length - 2}`;
+  const what = !sel.length ? ['Nothing yet', 'pick something']
+    : [sel.slice(0, 2).map(nameOf).join(', '), sel.length > 2 ? `+${sel.length - 2} more` : `${sel.length} asset${sel.length > 1 ? 's' : ''}`];
   let lo = state.lo, hi = state.hi; if (hi < lo) [lo, hi] = [hi, lo];
-  const how = { random: `${fmtMoney.format(lo)}–${fmtMoney.format(hi)} at random`, monthly: `${fmtMoney.format(state.amt)} every month`, lump: `${fmtMoney.format(state.amt)} once` }[state.mode];
-  return { what, how, when: `${lab(M.indexOf(state.start))} to ${lab(M.indexOf(state.end))}`, cur: state.cur };
+  const how = {
+    random: [`${fmtMoney.format(lo)}–${fmtMoney.format(hi)}`, 'at random'],
+    monthly: [fmtMoney.format(state.amt), 'every month'],
+    lump: [fmtMoney.format(state.amt), 'once, at the start'],
+  }[state.mode];
+  const s = M.indexOf(state.start), e = M.indexOf(state.end), n = e - s + 1;
+  const len = [Math.floor(n / 12) && `${Math.floor(n / 12)} y`, n % 12 && `${n % 12} m`].filter(Boolean).join(' ');
+  const cur = [state.cur, state.cur === 'USD' ? 'US inflation (CPI)' : `${CUR_NAMES[state.cur] || ''} · ${state.infl}% infl.`];
+  return { how, what, when: [`${lab(s)} – ${lab(e)}`, len], cur };
 }
 
 function syncControls() {
@@ -311,16 +317,18 @@ function syncControls() {
   });
   const av = availability();
   picker.update({ s: sIdx, e: eIdx, avail: av.need, availNote: av.note, spark: sparkData() });
-  const t = tokenText();
-  $('tHow').textContent = t.how; $('tWhat').textContent = t.what; $('tWhen').textContent = t.when; $('tCur').textContent = t.cur;
-  $('topSum').textContent = `${t.what} · ${lab(sIdx)} – ${lab(eIdx)} · ${t.cur}`;
+  const t = tileText();
+  for (const [id, [v, sub]] of [['tHow', t.how], ['tWhat', t.what], ['tWhen', t.when], ['tCur', t.cur]]) {
+    $(id).querySelector('.t-v').textContent = v; $(id).querySelector('.t-s').textContent = sub;
+  }
+  $('topSum').textContent = `${t.how[0]} · ${t.what[0]}${t.what[1].startsWith('+') ? ` ${t.what[1].split(' ')[0]}` : ''} · ${t.when[0]} · ${t.cur[0]}`;
 }
 
 /* ---------------- tabs ---------------- */
 function setTab(tab) {
   document.querySelectorAll('#tabs [data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab));
   document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === tab));
-  history.replaceState(null, '', `${location.search}${tab === 'rank' ? '' : `#${tab}`}`);
+  history.replaceState(null, '', `${location.search}${tab === 'odds' ? '' : `#${tab}`}`);
 }
 
 /* ---------------- run ---------------- */
@@ -452,8 +460,8 @@ function renderVerdict(R) {
 function renderBoard(R) {
   const n = R.buys.length, cfg = R.cfg;
   $('runSum').textContent = !n ? '' : state.mode === 'random'
-    ? `Investor #${state.seed} · ${n} buys in ${cfg.e - cfg.s + 1} months · ${money(R.invested)} in. Click a row to hide its line.`
-    : `${n} buy${n > 1 ? 's' : ''} · ${money(R.invested)} in. Click a row to hide its line.`;
+    ? `Investor #${state.seed} · ${n} buys · ${money(R.invested)} in · click a row to hide its line`
+    : `${n} buy${n > 1 ? 's' : ''} · ${money(R.invested)} in · click a row to hide its line`;
   if (!n) { $('board').innerHTML = ''; return; }
   const lm = (v) => Math.log(Math.max(v, 0.01));
   const mults = R.order.map((a) => R.a[a.id].fv / R.invested);
@@ -609,7 +617,7 @@ async function boot() {
   $('dataInfo').innerHTML = `Data ${lab(1)} – ${lab(N - 1)}, updated ${esc(DATA.updated)}. Sources: ${(DATA.sources || []).map(esc).join('; ')}.`;
   initControls();
   const tab = (location.hash || '').slice(1);
-  setTab(['odds', 'buys', 'about'].includes(tab) ? tab : 'rank');
+  setTab(['buys', 'about'].includes(tab) ? tab : 'odds');
   run();
 }
 boot();

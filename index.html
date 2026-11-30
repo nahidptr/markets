@@ -33,18 +33,49 @@
 
   <main class="wrap page" id="main">
     <section class="ask" id="ask">
-      <p class="q">
-        If I’d put <button type="button" class="tok" data-pop="how" id="tHow"></button>
-        into <button type="button" class="tok" data-pop="what" id="tWhat"></button>
-        from <span class="nw"><button type="button" class="tok" data-pop="when" id="tWhen"></button>,</span>
-        in <span class="nw"><button type="button" class="tok" data-pop="cur" id="tCur"></button>…</span>
-      </p>
+      <h1 class="ask-h">What if you had invested…</h1>
+      <div class="setup" role="group" aria-label="Your scenario">
+        <button type="button" class="tok" data-pop="how" id="tHow">
+          <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><ellipse cx="10" cy="5.5" rx="6" ry="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 5.5v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5.5M4 10v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+          <span class="t-l">Invest</span>
+          <span class="t-v"></span>
+          <span class="t-s"></span>
+          <svg class="t-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="tok" data-pop="what" id="tWhat">
+          <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 15l4-5 3 3 3-5 4 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 17h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="t-l">Into</span>
+          <span class="t-v"></span>
+          <span class="t-s"></span>
+          <svg class="t-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="tok" data-pop="when" id="tWhen">
+          <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><rect x="3" y="4.5" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+          <span class="t-l">When</span>
+          <span class="t-v"></span>
+          <span class="t-s"></span>
+          <svg class="t-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="tok" data-pop="cur" id="tCur">
+          <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h14M10 3c2 2 3 4.3 3 7s-1 5-3 7c-2-2-3-4.3-3-7s1-5 3-7z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+          <span class="t-l">Currency</span>
+          <span class="t-v"></span>
+          <span class="t-s"></span>
+          <svg class="t-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
       <p class="note" id="startWarn" hidden></p>
     </section>
 
     <section class="answer" id="verdict" aria-live="polite"></section>
 
-    <section class="block chart-block">
+    <section class="block" aria-labelledby="rankH">
+      <div class="sec-h"><h2 id="rankH">Ranking</h2><p class="meta" id="runSum"></p></div>
+      <ol class="board" id="board"></ol>
+    </section>
+
+    <section class="block chart-block" aria-labelledby="chartH">
+      <div class="sec-h"><h2 id="chartH">Over time</h2></div>
       <div class="chart-bar">
         <div class="seg metric" id="metricSeg" role="radiogroup" aria-label="What the chart shows"></div>
         <label class="check sm"><input id="logS" type="checkbox"> Log</label>
@@ -54,18 +85,12 @@
     </section>
 
     <nav class="tabs" id="tabs" aria-label="Details">
-      <button type="button" data-tab="rank" aria-current="true">Ranking</button>
-      <button type="button" data-tab="odds">Odds</button>
+      <button type="button" data-tab="odds" aria-current="true">Odds</button>
       <button type="button" data-tab="buys">Every buy</button>
       <button type="button" data-tab="about">How it works</button>
     </nav>
 
-    <section class="block tab-pane on" data-pane="rank">
-      <p class="meta" id="runSum"></p>
-      <ol class="board" id="board"></ol>
-    </section>
-
-    <section class="block tab-pane" data-pane="odds">
+    <section class="block tab-pane on" data-pane="odds">
       <p class="meta">1,000 random investors, same settings. Yearly return per asset:</p>
       <p class="odds-key" aria-hidden="true"><span><i class="k-rng"></i>90% of them</span><span><i class="k-iqr"></i>middle half</span><span><i class="k-med"></i>median</span></p>
       <div id="dist"></div>
