@@ -2,13 +2,12 @@
 // Plain DOM + SVG, no dependencies. Works in month indexes into `months` (index 0 is the base month,
 // so the first pickable month is 1).
 
-const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+import { t } from './i18n/index.js';
+import { month, monthName, duration } from './format.js';
+
 const HIT = 16; // px around a handle that grabs it (touch friendly)
 
-export function lengthLabel(n) {
-  const y = Math.floor(n / 12), m = n % 12;
-  return [y && `${y} y`, m && `${m} m`].filter(Boolean).join(' ') || '0 m';
-}
+export const lengthLabel = (n) => duration(n);
 
 /** Turn a pointer fraction (0..1 across the track) into a month index in [1, N-1]. */
 export function fracToIdx(frac, N) {
@@ -25,7 +24,7 @@ export function fracToIdx(frac, N) {
  */
 export function createRangePicker(el, { months, onChange, label }) {
   const N = months.length;
-  const lab = label || ((i) => { const [y, m] = months[i].split('-'); return `${MN[+m - 1]} ${y}`; });
+  const lab = label || ((i) => month(months[i]));
   const yearOf = (i) => +months[i].slice(0, 4);
   const idxOf = (y, m) => months.indexOf(`${y}-${String(m).padStart(2, '0')}`);
   const firstYear = yearOf(1), lastYear = yearOf(N - 1);
@@ -42,14 +41,14 @@ export function createRangePicker(el, { months, onChange, label }) {
       <svg class="rp-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="rp-pop" hidden>
-      <div class="rp-ends" role="group" aria-label="Which end to set">
-        <button type="button" data-end="from"><span>From</span><b></b></button>
-        <button type="button" data-end="to"><span>To</span><b></b></button>
+      <div class="rp-ends" role="group" aria-label="${t('picker.which')}">
+        <button type="button" data-end="from"><span>${t('picker.from')}</span><b></b></button>
+        <button type="button" data-end="to"><span>${t('picker.to')}</span><b></b></button>
       </div>
       <div class="rp-nav">
-        <button type="button" class="rp-step" data-step="-1" aria-label="Previous year">‹</button>
+        <button type="button" class="rp-step" data-step="-1" aria-label="${t('picker.prevYear')}">‹</button>
         <button type="button" class="rp-year" aria-expanded="false"></button>
-        <button type="button" class="rp-step" data-step="1" aria-label="Next year">›</button>
+        <button type="button" class="rp-step" data-step="1" aria-label="${t('picker.nextYear')}">›</button>
       </div>
       <div class="rp-grid"></div>
     </div>
@@ -57,8 +56,8 @@ export function createRangePicker(el, { months, onChange, label }) {
       <svg class="rp-spark" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="rp-na" hidden></div>
       <div class="rp-win"></div>
-      <div class="rp-h" role="slider" tabindex="0" data-end="from" aria-label="From"></div>
-      <div class="rp-h" role="slider" tabindex="0" data-end="to" aria-label="To"></div>
+      <div class="rp-h" role="slider" tabindex="0" data-end="from" aria-label="${t('picker.from')}"></div>
+      <div class="rp-h" role="slider" tabindex="0" data-end="to" aria-label="${t('picker.to')}"></div>
     </div>
     <div class="rp-axis" aria-hidden="true"></div>
     <div class="rp-key" aria-hidden="true"></div>`;
@@ -95,7 +94,7 @@ export function createRangePicker(el, { months, onChange, label }) {
     win.style.width = `${pos(e + 1) - pos(s)}%`;
     hFrom.style.left = `${pos(s)}%`;
     hTo.style.left = `${pos(e + 1)}%`;
-    for (const [h, i, name] of [[hFrom, s, 'From'], [hTo, e, 'To']]) {
+    for (const [h, i, name] of [[hFrom, s, t('picker.from')], [hTo, e, t('picker.to')]]) {
       h.setAttribute('aria-valuemin', 1); h.setAttribute('aria-valuemax', N - 1);
       h.setAttribute('aria-valuenow', i); h.setAttribute('aria-valuetext', `${name} ${lab(i)}`);
     }
@@ -134,7 +133,7 @@ export function createRangePicker(el, { months, onChange, label }) {
       const i = idxOf(viewYear, m);
       const ok = i >= 1;
       const cls = [ok && i >= s && i <= e && 'in', (i === s || i === e) && ok && 'end', ok && i < avail && 'na'].filter(Boolean).join(' ');
-      html += `<button type="button" class="${cls}" ${ok ? `data-i="${i}"` : 'disabled'} aria-pressed="${ok && (i === s || i === e)}" aria-label="${MN[m - 1]} ${viewYear}">${MN[m - 1]}</button>`;
+      html += `<button type="button" class="${cls}" ${ok ? `data-i="${i}"` : 'disabled'} aria-pressed="${ok && (i === s || i === e)}" aria-label="${month(`${viewYear}-${String(m).padStart(2, '0')}`)}">${monthName(m)}</button>`;
     }
     grid.className = 'rp-grid months';
     grid.innerHTML = html;

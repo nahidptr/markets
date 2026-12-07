@@ -1,0 +1,82 @@
+/* Hindsight theme: the ONLY place for colours, fonts, type sizes, spacing and radii.
+   Each colour is written once as light-dark(<light>, <dark>). The page follows the system theme;
+   <html data-theme="light|dark"> forces one. Change the app colour by editing the role lines below. */
+:root {
+  color-scheme: light dark;
+
+  /* ---- surfaces & text (roles) ---- */
+  --bg:      light-dark(#f7f6f3, #0f1114);   /* page */
+  --panel:   light-dark(#ffffff, #171a1f);   /* cards, sheets */
+  --raise:   light-dark(#fbfaf8, #1c2026);   /* inputs inside a panel */
+  --soft:    light-dark(#efede8, #1f232a);   /* tracks, chips, hover, section bands */
+  --line:    light-dark(#e4e2dd, #272b32);   /* hairlines and borders */
+  --ink:     light-dark(#15171a, #eceef1);   /* values, names, headings */
+  --ink-2:   light-dark(#3b4048, #c4c9d1);   /* sentences */
+  --muted:   light-dark(#6a707a, #949ba6);   /* labels, captions, units */
+
+  /* ---- app colour ---- */
+  --accent:    light-dark(#a8770a, #e3b341); /* text/lines in the app colour */
+  --accent-2:  light-dark(#c99400, #e3b341); /* borders, controls */
+  --accent-bg: light-dark(#f6ecd2, #3a2f12); /* tinted backgrounds */
+  --focus:     light-dark(#1c6fd1, #74b9ff);
+
+  /* ---- status ---- */
+  --pos:     light-dark(#237a36, #69db7c);
+  --neg:     light-dark(#c0392b, #ff8787);
+  --warn-bg: light-dark(#fbf0d4, #352b10);
+  --warn-ink: light-dark(#6b4d00, #f5d488);
+  --scrim:   rgb(0 0 0 / .38);
+  --pop-shadow: light-dark(0 12px 40px rgb(20 20 20 / .16), 0 12px 40px rgb(0 0 0 / .5));
+  --mark-ring: rgb(0 0 0 / .08);             /* thin ring around flags, small shadows */
+
+  /* ---- data series (validated categorical order minus yellow/orange, which gold and Bitcoin own) ---- */
+  --cash:  light-dark(#8a909a, #7d8590);
+  --infl:  light-dark(#c2255c, #f06595);
+  --s1: light-dark(#257de0, #338ced); --s2: light-dark(#00b894, #00a888); --s3: light-dark(#ee7fac, #e24d8b);
+  --s4: light-dark(#008a17, #0aac23); --s5: light-dark(#6a4ce2, #9887ef); --s6: light-dark(#ec4647, #eb6263);
+  --s-rest: light-dark(#b4b8bf, #4d535c);
+  --c-gold: light-dark(#f2a600, #d28e05); --c-btc: light-dark(#f47230, #e76624);
+  --c-silver: light-dark(#8a96a6, #9aa5b4); --c-custom: light-dark(#6a4ce2, #9887ef);
+
+  /* ---- fonts ---- */
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;  /* headings */
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;  /* all text */
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;  /* every number */
+
+  /* ---- type scale: 7 sizes (rem, 1rem = 16px by default, so text follows the browser setting) ---- */
+  --fs-xs: 0.6875rem;      /* axis ticks, tiny tags, uppercase labels */
+  --fs-sm: 0.75rem;        /* sub-labels, chips, captions, hints */
+  --fs-md: 0.84375rem;    /* body text, list rows, buttons */
+  --fs-lg: 0.9375rem;      /* setting values, inputs, base */
+  --fs-xl: 1.125rem;      /* section headings */
+  --fs-2xl: 1.375rem;     /* the page question */
+  --fs-hero: clamp(1.875rem, 4.8vw, 3.125rem);  /* the big answer number */
+  --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700;
+
+  /* ---- spacing: one rem scale (2 4 6 8 12 16 24 32 px at default size), then named uses ---- */
+  --sp-1: 0.125rem; --sp-2: 0.25rem; --sp-3: 0.375rem; --sp-4: 0.5rem; --sp-5: 0.75rem; --sp-6: 1rem; --sp-7: 1.5rem; --sp-8: 2rem;
+  --row-pad-y: 0.625rem;          /* every list row: answer list, ranking, settings list, buys */
+  --card-pad: var(--sp-6);    /* popovers, sheets */
+  --tile-pad: 0.625rem 0.75rem;      /* setting tiles */
+  --section-gap: clamp(1.5rem, 3vw, 2.25rem);
+  --stack-gap: var(--sp-5);   /* inside a section */
+  --chip-gap: var(--sp-3);
+  --icon-gap: var(--sp-4);    /* icon ↔ text */
+
+  /* ---- shape ---- */
+  --r: 0.875rem; --r-sm: 0.625rem; --r-xs: 0.5rem; --r-pill: 99px;
+  --hairline: 1px solid var(--line);
+  --top-h: 3.125rem;
+  --mark: 1.375rem;               /* flags and icon badges */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* phones: the same tokens, one step smaller */
+@media (max-width: 639px) {
+  :root {
+    --fs-md: 0.8125rem; --fs-lg: 0.90625rem; --fs-xl: 1.0625rem; --fs-2xl: 1.0625rem;
+    --fs-hero: clamp(1.625rem, 7.4vw, 2.5rem);
+    --row-pad-y: 0.5rem; --section-gap: 1rem; --mark: 1.25rem;
+  }
+}

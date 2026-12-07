@@ -1,4 +1,5 @@
 // Responsive SVG line chart with crosshair tooltip. No dependencies.
+import { t } from './i18n/index.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -63,7 +64,7 @@ export function drawChart(el, o) {
 
   const n = o.labels.length - 1;
   const x = (k) => L + (W - L - Rm) * (n ? k / n : 0.5);
-  const mono = `font-family="JetBrains Mono, ui-monospace, monospace" font-size="${fs.toFixed(1)}" fill="var(--muted)"`;
+  const mono = `class="ch-tick" font-size="${fs.toFixed(1)}"`;
   let g = '';
   for (const t of ticks) {
     const yy = y(t).toFixed(1);
@@ -102,10 +103,10 @@ export function drawChart(el, o) {
     const items = labelled.filter((s) => !log || lastOf(s) > 0).map((s) => ({ s, y: y(lastOf(s)) })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + gap);
     for (let i = items.length - 1; i >= 0; i--) { items[i].y = Math.min(items[i].y, (i === items.length - 1 ? bot : items[i + 1].y - gap)); items[i].y = Math.max(items[i].y, top); }
-    for (const it of items) g += `<text x="${(x(n) + 9 * sc).toFixed(1)}" y="${(it.y + fs / 3).toFixed(1)}" font-family="Figtree, system-ui, sans-serif" font-size="${fs.toFixed(1)}" font-weight="600" fill="var(--ink-2)">${esc(it.s.name)}</text>`;
+    for (const it of items) g += `<text x="${(x(n) + 9 * sc).toFixed(1)}" y="${(it.y + fs / 3).toFixed(1)}" class="ch-label" font-size="${fs.toFixed(1)}">${esc(it.s.name)}</text>`;
   }
   g += `<line class="hov" x1="0" x2="0" y1="${Tp}" y2="${H - B}" stroke="var(--muted)" stroke-width="${sc}" visibility="hidden"/>`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'Chart')}">${g}<rect x="${L}" y="0" width="${W - L - Rm}" height="${H - B}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || t('chart.default'))}">${g}<rect x="${L}" y="0" width="${W - L - Rm}" height="${H - B}" fill="transparent"/></svg><div class="tip" hidden></div>`;
 
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hov = el.querySelector('.hov');
   const show = (ev) => {
@@ -115,7 +116,7 @@ export function drawChart(el, o) {
     hov.setAttribute('x1', x(k)); hov.setAttribute('x2', x(k)); hov.setAttribute('visibility', 'visible');
     const rows = o.series.filter((s) => s.v[k] != null).sort((a, b) => b.v[k] - a.v[k]);
     const max = narrow ? 8 : 14;
-    tip.innerHTML = `<b>${esc(o.labels[k])}</b>` + rows.slice(0, max).map((s) => `<div class="r"><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span>${esc(o.fmt(s.v[k]))}</span></div>`).join('') + (rows.length > max ? `<div class="r"><span>+${rows.length - max} more</span></div>` : '');
+    tip.innerHTML = `<b>${esc(o.labels[k])}</b>` + rows.slice(0, max).map((s) => `<div class="r"><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span>${esc(o.fmt(s.v[k]))}</span></div>`).join('') + (rows.length > max ? `<div class="r"><span>${esc(t('chart.more', { n: rows.length - max }))}</span></div>` : '');
     tip.hidden = false;
     const tw = tip.offsetWidth, left = (x(k) * rect.width) / W;
     const elW = el.clientWidth;
